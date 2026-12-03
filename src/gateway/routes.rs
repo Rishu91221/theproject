@@ -8,7 +8,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 
 use crate::auth;
-use crate::AppState;
+use crate::gateway::state::AppState;
 
 #[derive(Deserialize)]
 pub struct Pagination {
@@ -16,7 +16,7 @@ pub struct Pagination {
     pub offset: Option<i64>,
 }
 
-pub fn build_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
+pub fn build_router() -> Router<Arc<AppState>> {
     Router::new()
         .route("/api/v1/auth/login", post(auth::handlers::login))
         .route("/api/v1/auth/logout", post(auth::handlers::logout))
@@ -40,7 +40,7 @@ async fn list_devices(
     let limit = p.limit.unwrap_or(50).min(200);
     let offset = p.offset.unwrap_or(0);
     let rows = sqlx::query_as::<_, (String, String, String)>(
-        "SELECT id, tenant_id, status FROM devices ORDER BY last_seen DESC LIMIT $1 OFFSET $2"
+        "SELECT id, tenant_id, status FROM devices ORDER BY last_seen DESC LIMIT $1 OFFSET $2",
     )
     .bind(limit)
     .bind(offset)
@@ -50,9 +50,11 @@ async fn list_devices(
 
     let devices: Vec<serde_json::Value> = rows
         .into_iter()
-        .map(|(id, tenant, status)| serde_json::json!({
-            "id": id, "tenant_id": tenant, "status": status
-        }))
+        .map(|(id, tenant, status)| {
+            serde_json::json!({
+                "id": id, "tenant_id": tenant, "status": status
+            })
+        })
         .collect();
 
     Ok(Json(serde_json::json!({ "devices": devices, "count": devices.len() })))
@@ -63,7 +65,7 @@ async fn get_device(
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let row = sqlx::query_as::<_, (String, String, String)>(
-        "SELECT id, tenant_id, status FROM devices WHERE id = $1"
+        "SELECT id, tenant_id, status FROM devices WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.pg)
@@ -105,7 +107,7 @@ async fn create_task(
     let input_json = serde_json::to_string(&req.input).unwrap_or_default();
 
     sqlx::query(
-        "INSERT INTO tasks (id, device_id, state, input, capability_id) VALUES ($1, $2, 'queued', $3, $4)"
+        "INSERT INTO tasks (id, device_id, state, input, capability_id) VALUES ($1, $2, 'queued', $3, $4)",
     )
     .bind(&task_id)
     .bind(&req.device_id)
@@ -115,10 +117,11 @@ async fn create_task(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let _ = state.nats.publish(
-        format!("device.{}.commands", req.device_id).into(),
-        input_json.into(),
-    ).await;
+    let subject = format!("device.{}.commands", req.device_id);
+    let _ = state
+        .nats
+        .publish(subject, input_json.into_bytes())
+        .await;
 
     Ok(Json(serde_json::json!({
         "task_id": task_id,
@@ -132,7 +135,7 @@ async fn list_tasks(
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let limit = p.limit.unwrap_or(50).min(200);
     let rows = sqlx::query_as::<_, (String, String, String)>(
-        "SELECT id, device_id, state FROM tasks ORDER BY created_at DESC LIMIT $1"
+        "SELECT id, device_id, state FROM tasks ORDER BY created_at DESC LIMIT $1",
     )
     .bind(limit)
     .fetch_all(&state.pg)
@@ -141,9 +144,11 @@ async fn list_tasks(
 
     let tasks: Vec<serde_json::Value> = rows
         .into_iter()
-        .map(|(id, dev, state)| serde_json::json!({
-            "id": id, "device_id": dev, "state": state
-        }))
+        .map(|(id, dev, state)| {
+            serde_json::json!({
+                "id": id, "device_id": dev, "state": state
+            })
+        })
         .collect();
     Ok(Json(serde_json::json!({ "tasks": tasks })))
 }
@@ -153,7 +158,7 @@ async fn get_task(
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let row = sqlx::query_as::<_, (String, String, String)>(
-        "SELECT id, device_id, state FROM tasks WHERE id = $1"
+        "SELECT id, device_id, state FROM tasks WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.pg)
@@ -186,7 +191,7 @@ async fn list_loot(
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let limit = p.limit.unwrap_or(50);
     let rows = sqlx::query_as::<_, (String, String, i64)>(
-        "SELECT id, data_type, size_bytes FROM loot ORDER BY created_at DESC LIMIT $1"
+        "SELECT id, data_type, size_bytes FROM loot ORDER BY created_at DESC LIMIT $1",
     )
     .bind(limit)
     .fetch_all(&state.pg)
@@ -205,7 +210,7 @@ async fn get_loot(
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let row = sqlx::query_as::<_, (String, String, i64, String)>(
-        "SELECT id, data_type, size_bytes, sha256 FROM loot WHERE id = $1"
+        "SELECT id, data_type, size_bytes, sha256 FROM loot WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.pg)
@@ -235,7 +240,7 @@ async fn query_audit(
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let limit = p.limit.unwrap_or(100);
     let rows = sqlx::query_as::<_, (String, String, String, String)>(
-        "SELECT id, actor, action, target FROM audit_events ORDER BY timestamp DESC LIMIT $1"
+        "SELECT id, actor, action, target FROM audit_events ORDER BY timestamp DESC LIMIT $1",
     )
     .bind(limit)
     .fetch_all(&state.pg)
@@ -244,9 +249,11 @@ async fn query_audit(
 
     let events: Vec<serde_json::Value> = rows
         .into_iter()
-        .map(|(id, actor, action, target)| serde_json::json!({
-            "id": id, "actor": actor, "action": action, "target": target
-        }))
+        .map(|(id, actor, action, target)| {
+            serde_json::json!({
+                "id": id, "actor": actor, "action": action, "target": target
+            })
+        })
         .collect();
     Ok(Json(serde_json::json!({ "events": events })))
 }
