@@ -5,28 +5,21 @@ use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
 use tracing::info;
 
-mod config;
-mod telemetry;
-mod gateway;
-mod auth;
-mod device;
-mod task;
-mod crypto;
 mod artifact;
 mod audit;
-mod deadman;
+mod auth;
+mod config;
+mod crypto;
 mod db;
+mod deadman;
+mod device;
+mod gateway;
+mod task;
+mod telemetry;
 
 use config::AppConfig;
 use gateway::rate_limit::RateLimiter;
-
-pub struct AppState {
-    pub cfg: AppConfig,
-    pub limiter: RateLimiter,
-    pub pg: db::PgPool,
-    pub redis: db::redis::RedisClient,
-    pub nats: async_nats::Client,
-}
+use gateway::state::AppState;
 
 async fn health_check() -> axum::Json<serde_json::Value> {
     axum::Json(serde_json::json!({
@@ -53,9 +46,16 @@ async fn main() -> anyhow::Result<()> {
     info!("nats connected");
 
     let limiter = RateLimiter::new(300, 60);
-    let state = Arc::new(AppState { cfg: cfg.clone(), limiter, pg, redis, nats });
 
-    // Spawn background workers
+    let state = Arc::new(AppState {
+        cfg: cfg.clone(),
+        limiter: Arc::new(limiter),
+        pg: pg.clone(),
+        redis: Arc::new(tokio::sync::Mutex::new(redis)),
+        nats: nats.clone(),
+    });
+
+    // Background workers
     let expiry_state = state.clone();
     tokio::spawn(async move {
         task::expiry::run_sweeper(expiry_state).await;
@@ -73,7 +73,7 @@ async fn main() -> anyhow::Result<()> {
 
     let router = Router::new()
         .route("/health", get(health_check))
-        .merge(gateway::routes::build_router(state.clone()))
+        .merge(gateway::routes::build_router())
         .layer(CorsLayer::permissive())
         .with_state(state);
 
