@@ -1,0 +1,5 @@
+-keep class com.platform.client.** { *; }
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.platform.client.**$$serializer { *; }
+-keepclassmembers class com.platform.client.** { *** Companion; }

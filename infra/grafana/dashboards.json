@@ -1,0 +1,15 @@
+{
+  "dashboard": {
+    "title": "C2 Overview",
+    "tags": ["c2", "security"],
+    "timezone": "browser",
+    "panels": [
+      { "title": "Devices Online", "type": "stat", "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 } },
+      { "title": "Tasks Queued", "type": "stat", "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 } },
+      { "title": "Tasks Completed", "type": "stat", "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 } },
+      { "title": "Loot Size", "type": "stat", "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 } },
+      { "title": "Request Rate", "type": "graph", "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 } },
+      { "title": "Error Rate", "type": "graph", "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 } }
+    ]
+  }
+}

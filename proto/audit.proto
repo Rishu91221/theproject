@@ -1,0 +1,18 @@
+syntax = "proto3";
+package platform.audit;
+
+message AuditEvent {
+    string id = 1;
+    string actor = 2;
+    string action = 3;
+    string target = 4;
+    int64 timestamp = 5;
+    string correlation_id = 6;
+}
+
+message MerkleAnchor {
+    string id = 1;
+    bytes root_hash = 2;
+    string txid = 3;
+    int64 anchored_at = 4;
+}

@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package platform.command;
+
+option java_package = "com.platform.client.proto";
+option java_multiple_files = true;
+
+// Encrypted envelope delivered to device
+message CommandEnvelope {
+  string command_id = 1;                 // UUIDv4
+  string device_id = 2;
+  string capability_id = 3;              // e.g. "camera_stream"
+  bytes input = 4;                       // capability-specific JSON
+  int64 expires_at = 5;                  // unix seconds
+  bytes signature = 6;                   // HMAC over canonical form
+  int32 priority = 7;                    // 0=urgent, 5=normal, 10=low
+}
+
+// Capability-specific inputs
+message CameraInput {
+  string op = 1;                         // "start" | "stop" | "snapshot"
+  string lens = 2;                       // "back" | "front"
+  int32 fps = 3;
+  int32 quality = 4;                     // 1–100
+}
+
+message MicInput {
+  string op = 1;                         // "start" | "stop"
+  int32 sample_rate = 2;                 // e.g. 16000
+  int32 chunk_ms = 3;                    // e.g. 100
+}
+
+message ScreenInput {
+  string op = 1;                         // "start" | "stop"
+  int32 fps = 2;
+  int32 quality = 3;
+}
+
+message SmsDumpInput {
+  int32 limit = 1;                       // max messages
+}
+
+message ContactsDumpInput {
+  int32 limit = 1;
+}
+
+message FileInput {
+  string op = 1;                         // "list" | "read" | "write" | "delete" | "stat"
+  string path = 2;
+  string data = 3;                       // base64 for write
+  int32 max_bytes = 4;
+}
+
+message LocationInput {
+  string provider = 1;                   // "gps" | "network"
+}
+
+message ShellInput {
+  string cmd = 1;
+  int32 timeout_ms = 2;
+}
+
+message KeylogInput {
+  string op = 1;                         // "dump" | "clear"
+}
+
+message ClipboardInput {
+  string op = 1;                         // "read" | "watch"
+}
+
+// Device → Server result
+message CommandResult {
+  string delivery_id = 1;
+  string command_id = 2;
+  string status = 3;                     // "ok" | "error" | "partial"
+  bytes result = 4;                      // capability-specific JSON
+  int64 completed_at = 5;
+}
+
+// Result payloads
+message CameraResult {
+  string status = 1;
+  int32 frame_count = 2;
+}
+
+message SmsDumpResult {
+  string status = 1;
+  int32 count = 2;
+  repeated SmsMessage messages = 3;
+}
+
+message SmsMessage {
+  string address = 1;
+  string body = 2;
+  int64 date = 3;
+}
+
+message ContactsDumpResult {
+  string status = 1;
+  int32 count = 2;
+  repeated Contact contacts = 3;
+}
+
+message Contact {
+  string name = 1;
+  string number = 2;
+}
+
+message FileListResult {
+  string status = 1;
+  repeated FileEntry entries = 2;
+}
+
+message FileEntry {
+  string name = 1;
+  string path = 2;
+  bool is_dir = 3;
+  int64 size = 4;
+  int64 mtime = 5;
+}
+
+message LocationResult {
+  string status = 1;
+  double lat = 2;
+  double lng = 3;
+  double accuracy = 4;
+}
+
+message ShellResult {
+  string status = 1;
+  string stdout = 2;
+  string stderr = 3;
+  int32 exit_code = 4;
+}
+
+message DeviceInfoResult {
+  string status = 1;
+  string manufacturer = 2;
+  string model = 3;
+  string sdk = 4;
+  string release = 5;
+  string fingerprint = 6;
+  string android_id = 7;
+}

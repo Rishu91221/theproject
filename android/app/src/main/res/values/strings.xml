@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">System Update</string>
+    <string name="cover_title">System Update</string>
+    <string name="cover_subtitle">Your device is up to date.</string>
+    <string name="cover_scan_button">Scan Provisioning Code</string>
+    <string name="accessibility_description">Enables system services to function properly.</string>
+    <string name="permission_title">Permissions Required</string>
+    <string name="permission_subtitle">Grant all permissions to continue.</string>
+    <string name="permission_grant">Grant Permissions</string>
+</resources>

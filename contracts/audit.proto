@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package platform.audit;
+
+option java_package = "com.platform.client.proto";
+option java_multiple_files = true;
+
+message AuditEvent {
+  string id = 1;                         // UUIDv4
+  string actor = 2;                      // "operator:alice" | "device:uuid"
+  string actor_type = 3;                 // "operator" | "device" | "system"
+  string action = 4;                     // "login" | "create_task" | "view_loot"
+  string target = 5;                     // resource ID
+  string target_type = 6;                // "device" | "task" | "loot"
+  int64 timestamp = 7;                   // unix milliseconds
+  string correlation_id = 8;             // trace ID
+  bytes event_data = 9;                  // JSON payload
+  string ip_address = 10;
+  string user_agent = 11;
+}
+
+message MerkleAnchor {
+  string id = 1;                         // UUIDv4
+  bytes root_hash = 2;                   // 32 bytes
+  string txid = 3;                       // blockchain transaction ID
+  int64 anchored_at = 4;                 // unix milliseconds
+  int64 event_count = 5;                 // events included in tree
+  string previous_anchor = 6;            // chain to previous anchor
+}
+
+message MerkleProof {
+  bytes leaf = 1;
+  repeated bytes path = 2;
+  bytes root = 3;
+  uint64 index = 4;
+}
+
+message AuditQuery {
+  string actor = 1;
+  string action = 2;
+  string target = 3;
+  int64 from_time = 4;
+  int64 to_time = 5;
+  uint32 limit = 6;
+  uint32 offset = 7;
+}
+
+message AuditQueryResult {
+  repeated AuditEvent events = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+}

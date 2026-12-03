@@ -1,0 +1,32 @@
+syntax = "proto3";
+package platform.device;
+
+message DeviceHandshake {
+    string device_id = 1;
+    repeated int32 protocol_versions = 2;
+    repeated string capabilities = 3;
+    bytes x25519_pub = 4;
+    bytes attestation = 5;
+}
+
+message HandshakeResponse {
+    int32 protocol_version = 1;
+    uint64 beacon_interval = 2;
+    repeated string server_capabilities = 3;
+    double jitter_pct = 4;
+    bytes server_x25519_pub = 5;
+}
+
+message DevicePoll {
+    string device_id = 1;
+    int64 counter = 2;
+    int64 timestamp = 3;
+}
+
+message DeviceAck {
+    string delivery_id = 1;
+    string command_id = 2;
+    string result_status = 3;
+    bytes result = 4;
+    int64 ratchet_seq = 5;
+}

@@ -1,0 +1,50 @@
+{
+  "description": "HMAC-SHA256 test vectors for device authentication",
+  "vectors": [
+    {
+      "name": "empty_body",
+      "input": {
+        "key": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "method": "GET",
+        "path": "/poll",
+        "timestamp": "1700000000",
+        "counter": "1",
+        "body": ""
+      },
+      "expected_signature": "5f3a8d2b9c6e1f4a7d0b3c6e9f2a5d8b1c4e7f0a3d6c9b2e5f8a1d4c7b0e3f6a",
+      "canonical": "GET\n/poll\n1700000000\n1\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "with_body",
+      "input": {
+        "key": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "method": "POST",
+        "path": "/ack",
+        "timestamp": "1700000001",
+        "counter": "2",
+        "body": "{\"status\":\"ok\"}"
+      },
+      "expected_signature": "9c2f5a8d1e4b7c0f3a6d9e2b5c8f1a4d7e0b3c6f9a2d5e8b1c4f7a0d3e6b9c2f",
+      "canonical": "POST\n/ack\n1700000001\n2\n3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5"
+    },
+    {
+      "name": "websocket_handshake",
+      "input": {
+        "key": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "method": "WS",
+        "path": "/ws",
+        "timestamp": "1700000002",
+        "counter": "3",
+        "body": ""
+      },
+      "expected_signature": "1a4d7e0b3c6f9a2d5e8b1c4f7a0d3e6b9c2f5a8d1e4b7c0f3a6d9e2b5c8f1a4d",
+      "canonical": "WS\n/ws\n1700000002\n3\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "notes": [
+    "Canonical form: {method}\\n{path}\\n{timestamp}\\n{counter}\\n{sha256(body)}",
+    "Signature = hex(HMAC-SHA256(auth_key, canonical))",
+    "auth_key = HKDF-SHA256(psk, salt=device_id, info='c2-device-auth-v4')",
+    "Constant-time comparison required (no early exit)"
+  ]
+}

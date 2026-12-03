@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package platform.device;
+
+option java_package = "com.platform.client.proto";
+option java_multiple_files = true;
+
+// Device → Server: initial handshake
+message DeviceHandshake {
+  string device_id = 1;
+  repeated int32 protocol_versions = 2;  // e.g. [3, 4]
+  repeated string capabilities = 3;      // e.g. ["camera", "mic", "sms"]
+  bytes x25519_pub = 4;                  // 32-byte public key
+  bytes attestation = 5;                 // optional attestation blob
+  string attestation_nonce = 6;
+}
+
+// Server → Device: handshake response
+message HandshakeResponse {
+  int32 protocol_version = 1;            // negotiated version
+  uint64 beacon_interval = 2;            // seconds
+  repeated string server_capabilities = 3;
+  double jitter_pct = 4;                 // 0.0–1.0
+  bytes server_x25519_pub = 5;
+  uint64 pad_alignment = 6;
+}
+
+// Device → Server: poll for commands
+message DevicePoll {
+  string device_id = 1;
+  int64 counter = 2;                     // monotonic
+  int64 timestamp = 3;                   // unix seconds
+}
+
+// Server → Device: command delivery
+message CommandDelivery {
+  bytes cmd = 1;                         // ratchet-encrypted CommandEnvelope
+  string delivery_id = 2;                // UUIDv4
+  string command_id = 3;                 // UUIDv4
+  int64 ratchet_seq = 4;
+  uint64 beacon_interval = 5;
+}
+
+// Device → Server: ack result
+message DeviceAck {
+  string delivery_id = 1;
+  string command_id = 2;
+  string result_status = 3;              // "ok" | "error" | "partial"
+  bytes result = 4;                      // ratchet-encrypted result
+  int64 ratchet_seq = 5;
+  int64 timestamp = 6;
+}
+
+// Device → Server: chunked upload begin
+message ChunkBegin {
+  string type = 1;                       // "screenshot" | "file" | "sms_dump"
+  uint64 total_size = 2;
+  bool compressed = 3;
+}
+
+message ChunkBeginResponse {
+  string session_id = 1;
+  uint64 chunk_size = 2;
+  uint64 expires_in = 3;
+}
+
+// Device → Server: chunk append
+message ChunkAppend {
+  string session_id = 1;
+  uint64 seq = 2;
+  bytes chunk = 3;                       // <= chunk_size
+}
+
+// Device → Server: chunk commit
+message ChunkCommit {
+  string session_id = 1;
+}
+
+// Device → Server: attestation
+message Attestation {
+  bytes blob = 1;
+  string nonce = 2;
+}

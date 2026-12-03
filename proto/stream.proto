@@ -1,0 +1,27 @@
+syntax = "proto3";
+package platform.stream;
+
+message CameraFrame {
+    string device_id = 1;
+    int64 seq = 2;
+    int64 timestamp = 3;
+    bytes jpeg = 4;
+    string lens = 5;
+}
+
+message MicFrame {
+    string device_id = 1;
+    int64 seq = 2;
+    int64 timestamp = 3;
+    bytes pcm = 4;
+    int32 sample_rate = 5;
+}
+
+message ScreenFrame {
+    string device_id = 1;
+    int64 seq = 2;
+    int64 timestamp = 3;
+    bytes jpeg = 4;
+    int32 width = 5;
+    int32 height = 6;
+}

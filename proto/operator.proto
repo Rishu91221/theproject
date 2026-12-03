@@ -1,0 +1,29 @@
+syntax = "proto3";
+package platform.operator;
+
+message OperatorLogin {
+    string username = 1;
+    string password = 2;
+    string totp_code = 3;
+}
+
+message LoginResponse {
+    string session_token = 1;
+    string role = 2;
+    int64 expires_in = 3;
+}
+
+message CreateTask {
+    string device_id = 1;
+    string capability_id = 2;
+    bytes input = 3;
+    int32 priority = 4;
+    int64 expires_at = 5;
+}
+
+message TaskListRequest {
+    string device_id = 1;
+    string state = 2;
+    int32 limit = 3;
+    int32 offset = 4;
+}
