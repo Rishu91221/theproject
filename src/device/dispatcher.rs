@@ -13,7 +13,7 @@ impl CommandDispatcher {
 
     pub async fn dispatch(&self, device_id: &str, payload: &[u8]) -> anyhow::Result<()> {
         let subject = format!("device.{}.commands", device_id);
-        self.nats.publish(subject, payload.to_vec()).await?;
+        self.nats.publish(subject, payload.to_vec().into()).await?;
         tracing::debug!(device_id = %device_id, len = payload.len(), "command dispatched");
         Ok(())
     }
@@ -33,7 +33,11 @@ pub async fn spawn_result_handler(nats: Client) {
     if let Ok(mut sub) = nats.subscribe("device.*.results").await {
         tokio::spawn(async move {
             while let Some(msg) = sub.next().await {
-                tracing::info!(subject = %msg.subject, bytes = msg.payload.len(), "result received");
+                tracing::info!(
+                    subject = %msg.subject,
+                    bytes = msg.payload.len(),
+                    "result received"
+                );
             }
         });
     }
