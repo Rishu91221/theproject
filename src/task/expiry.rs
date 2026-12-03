@@ -1,38 +1,31 @@
-use sqlx::PgPool;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::time::interval;
+use tracing::{info, warn};
 
-pub async fn sweep_expired(pg: &PgPool) -> Result<u64, sqlx::Error> {
-    let requeued = sqlx::query(
-        r#"
-        UPDATE tasks
-        SET state = 'queued',
-            attempts = attempts + 1,
-            delivered_at = NULL,
-            updated_at = NOW()
-        WHERE state = 'delivered'
-          AND delivered_at IS NOT NULL
-          AND delivered_at < NOW() - INTERVAL '5 minutes'
-          AND attempts + 1 < max_attempts
-        "#,
+use crate::gateway::state::AppState;
+
+pub async fn run_sweeper(state: Arc<AppState>) {
+    let mut tick = interval(Duration::from_secs(60));
+    loop {
+        tick.tick().await;
+        sweep_expired(&state).await;
+    }
+}
+
+async fn sweep_expired(state: &AppState) {
+    let result = sqlx::query(
+        "UPDATE tasks SET state = 'failed' WHERE state = 'delivered' AND created_at < NOW() - INTERVAL '5 minutes'",
     )
-    .execute(pg)
-    .await?
-    .rows_affected();
+    .execute(&state.pg)
+    .await;
 
-    let failed = sqlx::query(
-        r#"
-        UPDATE tasks
-        SET state = 'failed',
-            attempts = attempts + 1,
-            updated_at = NOW()
-        WHERE state = 'delivered'
-          AND delivered_at IS NOT NULL
-          AND delivered_at < NOW() - INTERVAL '5 minutes'
-          AND attempts + 1 >= max_attempts
-        "#,
-    )
-    .execute(pg)
-    .await?
-    .rows_affected();
-
-    Ok(requeued + failed)
+    match result {
+        Ok(r) => {
+            if r.rows_affected() > 0 {
+                info!(count = r.rows_affected(), "expired tasks marked as failed");
+            }
+        }
+        Err(e) => warn!(error = %e, "failed to sweep expired tasks"),
+    }
 }
