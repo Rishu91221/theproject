@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 use dashmap::DashMap;
 use tokio::net::UdpSocket;
 use tokio::sync::{broadcast, Mutex};
-use tracing::{debug, error, info, warn};
+use tracing::{debug, error, info};
 
 /// Maximum UDP payload size (QUIC minimum MTU is 1200, but we accept up to 64KB).
 const MAX_DATAGRAM: usize = 65535;
