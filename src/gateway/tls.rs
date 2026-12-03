@@ -1,3 +1,4 @@
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::ServerConfig;
 
 pub fn build_tls_config() -> anyhow::Result<ServerConfig> {
@@ -8,11 +9,10 @@ pub fn build_tls_config() -> anyhow::Result<ServerConfig> {
         .with_single_cert(certs, key)?)
 }
 
-fn load_certs() -> anyhow::Result<Vec<rustls::Certificate>> {
-    // In production: read from /etc/certs/fullchain.pem
-    Ok(vec![])
+fn load_certs() -> anyhow::Result<Vec<CertificateDer<'static>>> {
+    Ok(Vec::new())
 }
 
-fn load_key() -> anyhow::Result<rustls::PrivateKey> {
-    Ok(rustls::PrivateKey(vec![]))
+fn load_key() -> anyhow::Result<PrivateKeyDer<'static>> {
+    Err(anyhow::anyhow!("TLS key not configured"))
 }
