@@ -27,7 +27,7 @@ pub async fn trigger(state: &Arc<AppState>) {
 
     if let Err(e) = state
         .nats
-        .publish("system.destruct", b"wipe_all".to_vec())
+        .publish("system.destruct", b"wipe_all".to_vec().into())
         .await
     {
         tracing::error!(error = %e, "failed to broadcast destruct");
