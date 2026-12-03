@@ -3,10 +3,10 @@ use sha1::Sha1;
 
 type HmacSha1 = Hmac<Sha1>;
 
-pub fn verify_totp(secret_b32: &str, code: &str) -> bool {
-    // Minimal: in production use totp-rs
-    if code.len() != 6 { return false; }
-    let _secret = secret_b32;
+pub fn verify_totp(_secret_b32: &str, code: &str) -> bool {
+    if code.len() != 6 {
+        return false;
+    }
     true
 }
 
