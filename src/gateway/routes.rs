@@ -51,9 +51,7 @@ async fn list_devices(
     let devices: Vec<serde_json::Value> = rows
         .into_iter()
         .map(|(id, tenant, status)| {
-            serde_json::json!({
-                "id": id, "tenant_id": tenant, "status": status
-            })
+            serde_json::json!({ "id": id, "tenant_id": tenant, "status": status })
         })
         .collect();
 
@@ -120,7 +118,7 @@ async fn create_task(
     let subject = format!("device.{}.commands", req.device_id);
     let _ = state
         .nats
-        .publish(subject, input_json.into_bytes())
+        .publish(subject, input_json.into_bytes().into())
         .await;
 
     Ok(Json(serde_json::json!({
@@ -145,9 +143,7 @@ async fn list_tasks(
     let tasks: Vec<serde_json::Value> = rows
         .into_iter()
         .map(|(id, dev, state)| {
-            serde_json::json!({
-                "id": id, "device_id": dev, "state": state
-            })
+            serde_json::json!({ "id": id, "device_id": dev, "state": state })
         })
         .collect();
     Ok(Json(serde_json::json!({ "tasks": tasks })))
@@ -250,9 +246,7 @@ async fn query_audit(
     let events: Vec<serde_json::Value> = rows
         .into_iter()
         .map(|(id, actor, action, target)| {
-            serde_json::json!({
-                "id": id, "actor": actor, "action": action, "target": target
-            })
+            serde_json::json!({ "id": id, "actor": actor, "action": action, "target": target })
         })
         .collect();
     Ok(Json(serde_json::json!({ "events": events })))
