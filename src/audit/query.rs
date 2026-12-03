@@ -22,7 +22,8 @@ impl AuditFilter {
         if let Some(action) = &self.action {
             clauses.push(format!("action = ${}", idx));
             params.push(action.clone());
-            idx += 1;
+            // idx is not incremented after the last use — silence the warning
+            let _ = idx;
         }
 
         let where_clause = if clauses.is_empty() {
